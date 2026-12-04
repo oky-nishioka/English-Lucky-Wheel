@@ -40,6 +40,8 @@ let stopDistance = 0;
 const spinSpeed = 0.008;
 let stopDuration = 0;
 let bgmStarting = false;
+let bgmUserPaused = false;
+let bgmRequest = 0;
 let resultSoundReady;
 
 function reportAudioError(name, error) {
@@ -51,10 +53,13 @@ function reportAudioError(name, error) {
 function startBackgroundMusic() {
   if (!backgroundMusic.paused || bgmStarting) return;
   bgmStarting = true;
+  const request = ++bgmRequest;
   backgroundMusic.play().catch((error) => {
-    reportAudioError("BGM", error);
+    if (request === bgmRequest || error.name !== "AbortError") {
+      reportAudioError("BGM", error);
+    }
   }).finally(() => {
-    bgmStarting = false;
+    if (request === bgmRequest) bgmStarting = false;
   });
 }
 
@@ -77,20 +82,30 @@ function playSound(sound, name) {
   sound.play().catch((error) => reportAudioError(name, error));
 }
 
-function enableAudio() {
-  startBackgroundMusic();
+function enableAudio(event) {
+  if (!bgmUserPaused && !bgmButton.contains(event.target)) startBackgroundMusic();
   prepareResultSound();
 }
 
 document.addEventListener("pointerdown", enableAudio);
 document.addEventListener("keydown", enableAudio);
-bgmButton.addEventListener("click", enableAudio);
-backgroundMusic.addEventListener("playing", () => {
-  bgmButton.textContent = "♪ BGM 再生中";
+bgmButton.addEventListener("click", () => {
+  if (!backgroundMusic.paused || bgmStarting) {
+    bgmUserPaused = true;
+    bgmRequest += 1;
+    bgmStarting = false;
+    backgroundMusic.pause();
+  } else {
+    bgmUserPaused = false;
+    startBackgroundMusic();
+  }
 });
-backgroundMusic.addEventListener("pause", () => {
-  bgmButton.textContent = "♪ BGMを再生";
-});
+function updateBgmButton() {
+  bgmButton.textContent = backgroundMusic.paused ? "♪BGMを再生" : "♪BGMを停止";
+}
+backgroundMusic.addEventListener("play", updateBgmButton);
+backgroundMusic.addEventListener("pause", updateBgmButton);
+updateBgmButton();
 [["BGM", backgroundMusic], ["ボタン音", buttonSound], ["結果音", resultSound]].forEach(([name, sound]) => {
   sound.addEventListener("error", () => reportAudioError(name, sound.error));
   sound.addEventListener("playing", () => {
@@ -439,12 +454,17 @@ settingsForm.addEventListener("submit", (event) => {
 });
 
 document.getElementById("fullscreenBtn").addEventListener("click", async () => {
+  const unavailableMessage = "このブラウザーでは全画面表示を利用できません。\niPadでは、共有メニューから「ホーム画面に追加」し、ホーム画面のアイコンから開くと、ブラウザーの操作バーを非表示にできる場合があります。";
+  if (!document.documentElement.requestFullscreen || !document.exitFullscreen) {
+    alert(unavailableMessage);
+    return;
+  }
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await document.documentElement.requestFullscreen();
   } catch (error) {
     console.error("全画面表示を切り替えられませんでした。", error);
-    alert("全画面表示を切り替えられませんでした。");
+    alert(unavailableMessage);
   }
 });
 document.addEventListener("fullscreenchange", () => {
