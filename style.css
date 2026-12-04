@@ -59,10 +59,10 @@ h1 span { color: #f79b68; }
 .wheel-caption { margin-top: 18px; color: #54869a; font-size: 15px; font-weight: 900; letter-spacing: .2em; }
 .wheel-caption span, .wheel-decoration { color: #f5bb5d; }
 .wheel-decoration { position: absolute; top: 8%; left: -9%; font-size: 35px; }
-.character-section { width: 340px; flex-shrink: 0; text-align: center; }
-.speech-bubble { position: relative; display: inline-block; min-width: 180px; padding: 12px 20px; border: 2px solid #fff; border-radius: 20px; background: #fff; box-shadow: 0 6px 20px #9dc9d455; color: #f09872; font-weight: 900; }
-.speech-bubble::after { content: ""; position: absolute; bottom: -11px; left: 45%; border-width: 12px 10px 0; border-style: solid; border-color: white transparent transparent; }
-.character-stage { position: relative; left: -55px; height: min(35vh, 300px); min-height: 200px; margin: 4px auto 0; }
+.character-section { --character-offset: -55px; width: 340px; flex-shrink: 0; text-align: center; }
+.speech-bubble { position: relative; left: var(--character-offset); display: inline-block; min-width: 180px; padding: 12px 20px; border: 2px solid #fff; border-radius: 20px; background: #fff; box-shadow: 0 6px 20px #9dc9d455; color: #f09872; font-weight: 900; }
+.speech-bubble::after { content: ""; position: absolute; bottom: -11px; left: 50%; transform: translateX(-50%); border-width: 12px 10px 0; border-style: solid; border-color: white transparent transparent; }
+.character-stage { position: relative; left: var(--character-offset); height: min(35vh, 300px); min-height: 200px; margin: 4px auto 0; }
 .character-image { --action-offset: -10%; width: auto; height: 100%; aspect-ratio: 2 / 3; margin: auto; background-image: url("characters.png"); background-size: 200% 200%; background-position: left top; background-repeat: no-repeat; filter: drop-shadow(0 8px 5px #7295a455); }
 .character-image.girl { background-position: left bottom; }
 .character-image.effort { background-position: right top; }
@@ -135,8 +135,8 @@ footer { padding: 14px; text-align: center; color: #648d9e; font-size: 12px; fon
   .game { flex-direction: column; padding: 15px; }
   .wheel-container { width: min(78vw, 360px); }
   .wheel-caption { margin-top: 12px; }
-  .character-section { width: min(100%, 330px); }
-  .character-stage { left: 0; height: 210px; }
+  .character-section { --character-offset: 0px; width: min(100%, 330px); }
+  .character-stage { height: 210px; }
   .character-image { --action-offset: 0%; }
   .intro p { font-size: 13px; }
   .settings-panel { padding: 20px 14px; }
