@@ -24,6 +24,11 @@ const resultOverlay = document.getElementById("resultOverlay");
 const characterImage = document.getElementById("characterImage");
 const speechBubble = document.getElementById("speechBubble");
 const instruction = document.getElementById("instruction");
+const backgroundMusic = document.getElementById("backgroundMusic");
+const bgmButton = document.getElementById("bgmButton");
+const buttonSound = document.getElementById("buttonSound");
+const resultSound = document.getElementById("resultSound");
+const audioStatus = document.getElementById("audioStatus");
 const fullCircle = Math.PI * 2;
 const totalWeight = 100;
 let angle = 0;
@@ -34,6 +39,68 @@ let stopAngle = 0;
 let stopDistance = 0;
 const spinSpeed = 0.008;
 let stopDuration = 0;
+let bgmStarting = false;
+let resultSoundReady;
+
+function reportAudioError(name, error) {
+  audioStatus.dataset.failed = name;
+  audioStatus.textContent = `${name}を再生できませんでした。音声ファイルと端末の音量を確認してください。`;
+  console.error(`${name}を再生できませんでした。`, error);
+}
+
+function startBackgroundMusic() {
+  if (!backgroundMusic.paused || bgmStarting) return;
+  bgmStarting = true;
+  backgroundMusic.play().catch((error) => {
+    reportAudioError("BGM", error);
+  }).finally(() => {
+    bgmStarting = false;
+  });
+}
+
+function prepareResultSound() {
+  if (resultSoundReady) return;
+  resultSound.muted = true;
+  resultSoundReady = resultSound.play().then(() => {
+    resultSound.pause();
+    resultSound.currentTime = 0;
+    resultSound.muted = false;
+  }).catch((error) => {
+    resultSound.muted = false;
+    reportAudioError("結果音", error);
+  });
+}
+
+function playSound(sound, name) {
+  sound.pause();
+  sound.currentTime = 0;
+  sound.play().catch((error) => reportAudioError(name, error));
+}
+
+function enableAudio() {
+  startBackgroundMusic();
+  prepareResultSound();
+}
+
+document.addEventListener("pointerdown", enableAudio);
+document.addEventListener("keydown", enableAudio);
+bgmButton.addEventListener("click", enableAudio);
+backgroundMusic.addEventListener("playing", () => {
+  bgmButton.textContent = "♪ BGM 再生中";
+});
+backgroundMusic.addEventListener("pause", () => {
+  bgmButton.textContent = "♪ BGMを再生";
+});
+[["BGM", backgroundMusic], ["ボタン音", buttonSound], ["結果音", resultSound]].forEach(([name, sound]) => {
+  sound.addEventListener("error", () => reportAudioError(name, sound.error));
+  sound.addEventListener("playing", () => {
+    if (!sound.muted && audioStatus.dataset.failed === name) {
+      audioStatus.textContent = "";
+      delete audioStatus.dataset.failed;
+    }
+  });
+  if (sound.error) reportAudioError(name, sound.error);
+});
 
 function updateSectors() {
   const arranged = [];
@@ -174,6 +241,11 @@ function showResult() {
   document.getElementById("englishMessage").textContent = `I got ${englishName}!`;
   document.getElementById("japaneseMessage").textContent = `（私は${prize.name}をもらいました）`;
   resultOverlay.classList.remove("hidden");
+  if (resultSoundReady) {
+    resultSoundReady.then(() => playSound(resultSound, "結果音"));
+  } else {
+    playSound(resultSound, "結果音");
+  }
   fitResultMessage();
   document.getElementById("receiveButton").focus();
 }
@@ -194,6 +266,7 @@ window.addEventListener("resize", () => {
 
 startButton.addEventListener("click", () => {
   if (state !== "ready") return;
+  playSound(buttonSound, "ボタン音");
   state = "spinning";
   previousTime = null;
   startButton.disabled = true;
@@ -208,6 +281,7 @@ startButton.addEventListener("click", () => {
 
 stopButton.addEventListener("click", () => {
   if (state !== "spinning") return;
+  playSound(buttonSound, "ボタン音");
   state = "stopping";
   stopButton.disabled = true;
   stopStart = performance.now();

@@ -36,10 +36,12 @@ button:disabled { cursor: not-allowed; }
 .brand { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 900; letter-spacing: .12em; color: #3783b5; }
 .brand-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: #ffc96a; color: white; font-size: 24px; }
 .brand small { display: block; font-size: 14px; letter-spacing: .16em; color: #5c90aa; }
-.header-actions { display: flex; gap: 8px; }
+.header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .utility-button { padding: 9px 14px; border: 1px solid #d5e9f1; border-radius: 12px; background: rgba(255,255,255,.82); color: #59809a; font-size: 12px; font-weight: 700; }
 .utility-button:hover:not(:disabled) { background: white; }
 .utility-button:disabled { opacity: .5; }
+.audio-status { margin: 0; padding: 0 16px; text-align: center; color: #b6414d; font-size: 13px; font-weight: 700; }
+.audio-status:empty { display: none; }
 main { flex: 1; }
 .intro { text-align: center; }
 .eyebrow { color: #c96850; font-size: 15px; font-weight: 900; letter-spacing: .18em; }
