@@ -1,6 +1,7 @@
 "use strict";
 
 // 区画の割合（合計100）は、ルーレットの面積と当選確率の両方に使います。
+const prizeColors = ["#f77d79", "#ffbd69", "#ffe38a", "#8ed7b5", "#86c9ed", "#c5a5e5", "#ed9ec5", "#b9d985", "#8acfc7", "#e7a991"];
 const prizes = [
   { name: "1等賞", weight: 4, color: "#f77d79" },
   { name: "2等賞", weight: 8, color: "#ffbd69" },
@@ -9,12 +10,7 @@ const prizes = [
   { name: "5等賞", weight: 24, color: "#86c9ed" },
   { name: "6等賞", weight: 34, color: "#c5a5e5" }
 ];
-const piecesPerPrize = [1, 1, 2, 2, 3, 3];
-const wheelOrder = [5, 2, 4, 0, 3, 5, 4, 1, 2, 5, 3, 4];
-const sectors = wheelOrder.map((index) => ({
-  prize: prizes[index],
-  weight: prizes[index].weight / piecesPerPrize[index]
-}));
+let sectors = [];
 const storageKey = "english-lucky-wheel-prizes";
 const canvas = document.getElementById("wheelCanvas");
 const context = canvas.getContext("2d");
@@ -29,7 +25,7 @@ const characterImage = document.getElementById("characterImage");
 const speechBubble = document.getElementById("speechBubble");
 const instruction = document.getElementById("instruction");
 const fullCircle = Math.PI * 2;
-const totalWeight = prizes.reduce((sum, prize) => sum + prize.weight, 0);
+const totalWeight = 100;
 let angle = 0;
 let state = "ready";
 let previousTime = null;
@@ -38,6 +34,23 @@ let stopAngle = 0;
 let stopDistance = 0;
 const spinSpeed = 0.008;
 let stopDuration = 0;
+
+function updateSectors() {
+  const arranged = [];
+  prizes.forEach((prize, index) => {
+    const pieces = prize.weight < 15 ? 1 : prize.weight < 25 ? 2 : 3;
+    for (let part = 0; part < pieces; part += 1) {
+      arranged.push({
+        prize,
+        weight: prize.weight / pieces,
+        position: (part + (index + 0.5) / prizes.length) / pieces
+      });
+    }
+  });
+  arranged.sort((a, b) => a.position - b.position);
+  sectors = arranged;
+  canvas.setAttribute("aria-label", `${prizes.length}つの景品があるルーレット`);
+}
 
 function drawWheel() {
   const center = canvas.width / 2;
@@ -50,27 +63,64 @@ function drawWheel() {
   sectors.forEach(({ prize, weight }) => {
     const slice = fullCircle * weight / totalWeight;
     const middle = start + slice / 2;
+    const isFirstPrize = prize === prizes[0];
     context.beginPath();
     context.moveTo(0, 0);
     context.arc(0, 0, radius, start, start + slice);
     context.closePath();
-    context.fillStyle = prize.color;
+    if (isFirstPrize) {
+      const gradient = context.createRadialGradient(0, 0, 0, 0, 0, radius);
+      gradient.addColorStop(0, "#ff8193");
+      gradient.addColorStop(0.65, "#e92e4e");
+      gradient.addColorStop(1, "#ff6d42");
+      context.fillStyle = gradient;
+    } else {
+      context.fillStyle = prize.color;
+    }
     context.fill();
-    context.strokeStyle = "#fffdf4";
-    context.lineWidth = 5;
-    context.stroke();
+    if (isFirstPrize) {
+      context.save();
+      context.clip();
+      context.strokeStyle = "#ffd34e";
+      context.lineWidth = 12;
+      context.stroke();
+      context.restore();
+    } else {
+      context.strokeStyle = "#fffdf4";
+      context.lineWidth = 5;
+      context.stroke();
+    }
     context.save();
     context.rotate(middle);
     context.translate(radius * 0.69, 0);
     if (Math.cos(middle) < 0) context.rotate(Math.PI);
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.fillStyle = "#fff";
-    context.font = `900 ${weight <= 4 ? 25 : 31}px "Meiryo", sans-serif`;
-    context.shadowColor = "#715e5e66";
-    context.shadowBlur = 3;
-    context.fillText(prize.name, 0, 0, radius * 0.52);
+    context.fillStyle = isFirstPrize ? "#fff6ae" : "#fff";
+    const fontSize = Math.max(1, Math.min(31, Math.floor(radius * 0.69 * slice * 0.75)));
+    context.font = `900 ${fontSize}px "Meiryo", sans-serif`;
+    context.shadowColor = isFirstPrize ? "#8c1838" : "#715e5e66";
+    context.shadowBlur = isFirstPrize ? 5 : 3;
+    context.fillText(prize.name, 0, 0, radius * (isFirstPrize ? 0.42 : 0.52));
     context.restore();
+    if (isFirstPrize) {
+      context.save();
+      context.clip();
+      context.rotate(middle);
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillStyle = "#ffe66e";
+      context.shadowColor = "#a42636";
+      context.shadowBlur = 4;
+      [0.3, 0.94].forEach((distance) => {
+        const starSize = Math.min(26, Math.floor(radius * distance * slice * 0.65));
+        if (starSize >= 6) {
+          context.font = `900 ${starSize}px sans-serif`;
+          context.fillText("★", radius * distance, 0);
+        }
+      });
+      context.restore();
+    }
     start += slice;
   });
   context.restore();
@@ -112,9 +162,15 @@ function showResult() {
   const prize = currentPrize();
   const rank = prizes.indexOf(prize);
   const ordinals = ["first", "second", "third", "fourth", "fifth", "sixth"];
-  const defaultRank = ordinals.findIndex((_, index) => prize.name === `${index + 1}等賞`);
-  const englishName = defaultRank === -1 ? prize.name : `${ordinals[defaultRank]} prize`;
-  document.getElementById("resultRank").textContent = `☆★☆${"１２３４５６"[rank]}等賞☆★☆`;
+  const defaultName = /^([1-9]\d*)等賞$/.exec(prize.name);
+  let englishName = prize.name;
+  if (defaultName) {
+    const number = Number(defaultName[1]);
+    const suffix = number % 100 >= 11 && number % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[number % 10] || "th");
+    englishName = `${ordinals[number - 1] || `${number}${suffix}`} prize`;
+  }
+  const rankText = String(rank + 1).replace(/\d/g, (digit) => "０１２３４５６７８９"[Number(digit)]);
+  document.getElementById("resultRank").textContent = `☆★☆${rankText}等賞☆★☆`;
   document.getElementById("englishMessage").textContent = `I got ${englishName}!`;
   document.getElementById("japaneseMessage").textContent = `（私は${prize.name}をもらいました）`;
   resultOverlay.classList.remove("hidden");
@@ -184,49 +240,125 @@ document.querySelectorAll('input[name="character"]').forEach((input) => {
   });
 });
 
-function openSettings() {
-  const editor = document.getElementById("prizeEditor");
-  editor.replaceChildren();
-  prizes.forEach((prize, index) => {
-    const row = document.createElement("label");
-    row.className = "prize-row";
-    const label = document.createElement("span");
-    label.textContent = `${index + 1}等の名前`;
-    const input = document.createElement("input");
-    input.name = `prize${index}`;
-    input.value = prize.name;
-    input.required = true;
-    input.maxLength = 30;
-    const weight = document.createElement("output");
-    weight.textContent = `${prize.weight / totalWeight * 100}%`;
-    row.append(label, input, weight);
-    editor.append(row);
+const prizeEditor = document.getElementById("prizeEditor");
+
+function validPrizeSettings(items) {
+  if (!Array.isArray(items) || items.length === 0) return false;
+  let total = 0;
+  for (const item of items) {
+    if (!item || typeof item.name !== "string" || !item.name.trim() || item.name.length > 30 ||
+        typeof item.weight !== "number" || !Number.isFinite(item.weight) ||
+        item.weight < 0.01 || item.weight > 100) return false;
+    const hundredths = item.weight * 100;
+    if (Math.abs(hundredths - Math.round(hundredths)) > 1e-8) return false;
+    total += Math.round(hundredths);
+  }
+  return total === 10000;
+}
+
+function applyPrizeSettings(items) {
+  prizes.splice(0, prizes.length, ...items.map((item, index) => ({
+    name: item.name.trim(),
+    weight: item.weight,
+    color: prizeColors[index % prizeColors.length]
+  })));
+  updateSectors();
+}
+
+function updatePrizeEditor() {
+  const rows = [...prizeEditor.querySelectorAll(".prize-row")];
+  let total = 0;
+  rows.forEach((row, index) => {
+    row.querySelector(".prize-rank").textContent = `${index + 1}等`;
+    row.querySelector(".prize-name").setAttribute("aria-label", `${index + 1}等の景品名`);
+    row.querySelector(".prize-weight").setAttribute("aria-label", `${index + 1}等の当選確率`);
+    const removeButton = row.querySelector(".remove-prize-button");
+    removeButton.setAttribute("aria-label", `${index + 1}等を削除`);
+    removeButton.disabled = rows.length === 1;
+    const value = Number(row.querySelector(".prize-weight").value);
+    if (Number.isFinite(value)) total += value;
   });
+  document.getElementById("probabilityTotal").textContent = `合計 ${Math.round(total * 100) / 100}%`;
+}
+
+function addPrizeRow(name, weight) {
+  const row = document.createElement("div");
+  row.className = "prize-row";
+  const rank = document.createElement("span");
+  rank.className = "prize-rank";
+  const nameInput = document.createElement("input");
+  nameInput.className = "prize-name";
+  nameInput.value = name;
+  nameInput.required = true;
+  nameInput.maxLength = 30;
+  const weightLabel = document.createElement("div");
+  weightLabel.className = "probability-field";
+  const weightInput = document.createElement("input");
+  weightInput.className = "prize-weight";
+  weightInput.type = "number";
+  weightInput.min = "0.01";
+  weightInput.max = "100";
+  weightInput.step = "0.01";
+  weightInput.required = true;
+  weightInput.value = weight;
+  const percent = document.createElement("span");
+  percent.textContent = "%";
+  weightLabel.append(weightInput, percent);
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.className = "remove-prize-button";
+  removeButton.textContent = "削除";
+  removeButton.addEventListener("click", () => {
+    row.remove();
+    settingsError.textContent = "";
+    updatePrizeEditor();
+  });
+  row.append(rank, nameInput, weightLabel, removeButton);
+  prizeEditor.append(row);
+  updatePrizeEditor();
+  return nameInput;
+}
+
+function openSettings() {
+  prizeEditor.replaceChildren();
+  prizes.forEach((prize) => addPrizeRow(prize.name, String(prize.weight)));
   settingsError.textContent = "";
   settingsModal.classList.remove("hidden");
-  editor.querySelector("input").focus();
+  prizeEditor.querySelector("input").focus();
 }
 
 settingsButton.addEventListener("click", openSettings);
+document.getElementById("addPrize").addEventListener("click", () => {
+  const rank = prizeEditor.querySelectorAll(".prize-row").length + 1;
+  settingsError.textContent = "";
+  addPrizeRow(`${rank}等賞`, "").focus();
+});
+prizeEditor.addEventListener("input", () => {
+  settingsError.textContent = "";
+  updatePrizeEditor();
+});
 document.getElementById("closeSettings").addEventListener("click", () => {
   settingsModal.classList.add("hidden");
   settingsButton.focus();
 });
 settingsForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const names = prizes.map((_, index) => settingsForm.elements[`prize${index}`].value.trim());
-  if (names.some((name) => !name)) {
-    settingsError.textContent = "すべての景品名を入力してください。";
+  const items = [...prizeEditor.querySelectorAll(".prize-row")].map((row) => ({
+    name: row.querySelector(".prize-name").value.trim(),
+    weight: Number(row.querySelector(".prize-weight").value)
+  }));
+  if (!validPrizeSettings(items)) {
+    settingsError.textContent = "景品名を入力し、確率を0.01%以上、合計100%にしてください。";
     return;
   }
   try {
-    localStorage.setItem(storageKey, JSON.stringify(names));
+    localStorage.setItem(storageKey, JSON.stringify({ version: 2, prizes: items }));
   } catch (error) {
     settingsError.textContent = "保存できませんでした。ブラウザの保存設定を確認してください。";
     console.error("景品名を保存できませんでした。", error);
     return;
   }
-  prizes.forEach((prize, index) => { prize.name = names[index]; });
+  applyPrizeSettings(items);
   drawWheel();
   settingsModal.classList.add("hidden");
   settingsButton.focus();
@@ -248,14 +380,19 @@ document.addEventListener("fullscreenchange", () => {
 try {
   const saved = localStorage.getItem(storageKey);
   if (saved !== null) {
-    const names = JSON.parse(saved);
-    if (!Array.isArray(names) || names.length !== prizes.length || names.some((name) => typeof name !== "string" || !name.trim() || name.length > 30)) {
-      throw new Error("保存された景品名の形式が正しくありません。");
+    const data = JSON.parse(saved);
+    let items;
+    if (Array.isArray(data) && data.length === prizes.length) {
+      items = data.map((name, index) => ({ name, weight: prizes[index].weight }));
+    } else if (data && data.version === 2) {
+      items = data.prizes;
     }
-    prizes.forEach((prize, index) => { prize.name = names[index].trim(); });
+    if (!validPrizeSettings(items)) throw new Error("保存された景品設定の形式が正しくありません。");
+    applyPrizeSettings(items);
   }
 } catch (error) {
   console.error("保存された景品名を読み込めませんでした。", error);
   alert("保存された景品名を読み込めませんでした。初期の景品名を表示します。");
 }
+updateSectors();
 drawWheel();

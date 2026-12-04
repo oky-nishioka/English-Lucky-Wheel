@@ -38,7 +38,7 @@
           <div class="wheel-decoration" aria-hidden="true">✦</div>
           <div class="wheel-container">
             <div class="pointer" aria-hidden="true"></div>
-            <canvas id="wheelCanvas" width="800" height="800" aria-label="6つの景品があるルーレット"></canvas>
+            <canvas id="wheelCanvas" width="800" height="800" aria-label="景品のルーレット"></canvas>
             <div class="wheel-center" aria-hidden="true">★</div>
           </div>
           <div class="wheel-base" aria-hidden="true"></div>
@@ -81,8 +81,13 @@
     <form class="settings-panel" id="settingsForm">
       <p class="settings-eyebrow">PRIZE SETTINGS</p>
       <h2 id="settingsTitle">景品の設定</h2>
-      <p class="settings-description">景品名は英語で入力すると、そのまま結果の英文に表示されます。<br>当たりやすさは、区画の大きさに比例します。</p>
+      <p class="settings-description">景品名は英語で入力すると、そのまま結果の英文に表示されます。<br>確率は0.01%以上で入力し、合計を100%にしてください。</p>
       <div id="prizeEditor" class="prize-editor"></div>
+      <div class="prize-editor-actions">
+        <button id="addPrize" class="add-prize-button" type="button">＋ 景品を追加</button>
+        <span id="probabilityTotal" class="probability-total" aria-live="polite"></span>
+      </div>
+      <p class="settings-description">15%未満は1分割、15%以上25%未満は2分割、25%以上は3分割されます。</p>
       <p id="settingsError" class="settings-error" role="alert"></p>
       <div class="setting-buttons">
         <button id="closeSettings" class="cancel-button" type="button">キャンセル</button>
