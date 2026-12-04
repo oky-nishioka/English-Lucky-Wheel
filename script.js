@@ -454,7 +454,10 @@ settingsForm.addEventListener("submit", (event) => {
 });
 
 document.getElementById("fullscreenBtn").addEventListener("click", async () => {
-  const unavailableMessage = "このブラウザーでは全画面表示を利用できません。\niPadでは、共有メニューから「ホーム画面に追加」し、ホーム画面のアイコンから開くと、ブラウザーの操作バーを非表示にできる場合があります。";
+  const standalone = navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+  const unavailableMessage = standalone
+    ? "ホーム画面から起動した場合、この環境では全画面ボタンを切り替えられません。切り替えるにはChromeで開いてください。"
+    : "このブラウザーでは全画面表示を利用できません。\niPadでは、共有メニューから「ホーム画面に追加」し、ホーム画面のアイコンから開くと、ブラウザーの操作バーを非表示にできる場合があります。";
   if (!document.documentElement.requestFullscreen || !document.exitFullscreen) {
     alert(unavailableMessage);
     return;
