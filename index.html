@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>English Lucky Wheel</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+</head>
+<body>
+  <div class="snow" aria-hidden="true"></div>
+  <div class="page">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">✦</span>
+        <span>ENGLISH FUN TIME <small>WINTER SPECIAL</small></span>
+      </div>
+      <div class="header-actions">
+        <button class="utility-button" id="settingsBtn" type="button">⚙ 景品の設定</button>
+        <button class="utility-button" id="fullscreenBtn" type="button">⛶ 全画面</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="intro">
+        <div class="eyebrow"><span>✦</span> LET'S PLAY TOGETHER! <span>✦</span></div>
+        <h1>English <span>Lucky Wheel</span></h1>
+        <p>まわして、わくわく！ なにが当たるかな？</p>
+      </div>
+
+      <div class="game">
+        <section class="wheel-section" aria-label="ルーレット">
+          <div class="wheel-decoration" aria-hidden="true">✦</div>
+          <div class="wheel-container">
+            <div class="pointer" aria-hidden="true"></div>
+            <canvas id="wheelCanvas" width="800" height="800" aria-label="6つの景品があるルーレット"></canvas>
+            <div class="wheel-center" aria-hidden="true">★</div>
+          </div>
+          <div class="wheel-base" aria-hidden="true"></div>
+          <div class="wheel-caption"><span>✧</span> GOOD LUCK! <span>✧</span></div>
+        </section>
+
+        <section class="character-section" aria-label="ルーレットの操作">
+          <div class="speech-bubble" id="speechBubble" aria-live="polite">Ready? Let's go!</div>
+          <div class="character-stage">
+            <div class="character-image" id="characterImage" role="img" aria-label="ルーレットを回すお手伝いの男の子"></div>
+          </div>
+          <fieldset class="character-selector">
+            <legend>おともだちを選んでね</legend>
+            <label><input type="radio" name="character" value="boy" checked><span>👦 Tom</span></label>
+            <label><input type="radio" name="character" value="girl"><span>👧 Emma</span></label>
+          </fieldset>
+          <div class="button-area">
+            <button id="startButton" class="game-button start-button" type="button"><strong>START</strong><small>スタート</small></button>
+            <button id="stopButton" class="game-button stop-button" type="button" disabled><strong>STOP</strong><small>ストップ</small></button>
+          </div>
+          <p class="instruction" id="instruction" aria-live="polite">START を押して、ルーレットをまわそう！</p>
+        </section>
+      </div>
+    </main>
+    <footer>✦ &nbsp; HAVE A WONDERFUL TIME! &nbsp; ✦</footer>
+  </div>
+
+  <div id="resultOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="englishMessage">
+    <div class="result-card">
+      <p class="result-rank" id="resultRank"></p>
+      <p class="result-eyebrow">CONGRATULATIONS!</p>
+      <p class="result-question">What did you get?</p>
+      <h2 class="result-message" id="englishMessage"></h2>
+      <p class="result-translation" id="japaneseMessage"></p>
+      <button id="receiveButton" class="receive-button" type="button">景品を受け取る <span>→</span></button>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <form class="settings-panel" id="settingsForm">
+      <p class="settings-eyebrow">PRIZE SETTINGS</p>
+      <h2 id="settingsTitle">景品の設定</h2>
+      <p class="settings-description">景品名は英語で入力すると、そのまま結果の英文に表示されます。<br>当たりやすさは、区画の大きさに比例します。</p>
+      <div id="prizeEditor" class="prize-editor"></div>
+      <p id="settingsError" class="settings-error" role="alert"></p>
+      <div class="setting-buttons">
+        <button id="closeSettings" class="cancel-button" type="button">キャンセル</button>
+        <button class="save-button" type="submit">保存する</button>
+      </div>
+    </form>
+  </div>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
+
+</body>
+</html>
